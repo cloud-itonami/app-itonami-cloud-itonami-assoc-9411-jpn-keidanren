@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-assoc-9411-jpn-keidanren
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.keidanrenindustryrulecatalog.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-assoc-9411-jpn-keidanren")
+  (:iri-base "https://itonami.cloud/ns/keidanren-industry-rule-catalog#")
+
+  (class :keidanren-industry-rule-catalog/RegulatoryNorm
+    (:extends [:kotoba/Resource])
+    (:implements [:keidanren-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :keidanren-industry-rule-catalog/entityId)
+    (:required [:keidanren-industry-rule-catalog/entityId :keidanren-industry-rule-catalog/normCode :keidanren-industry-rule-catalog/normTitle :keidanren-industry-rule-catalog/establishmentDate :keidanren-industry-rule-catalog/currentRevision :keidanren-industry-rule-catalog/isBinding :keidanren-industry-rule-catalog/legalBasis])
+    (:invariant "forall r : CharterRevision | exists n : RegulatoryNorm | n.revisions contains r and r.revisionNumber > max(n.revisions.revisionNumber)")
+    (:meaning "Ensures that every CharterRevision is linked to exactly one parent RegulatoryNorm and that revision numbers are strictly monotonically incre"))
+
+  (class :keidanren-industry-rule-catalog/CharterRevision
+    (:extends [:kotoba/Resource])
+    (:implements [:keidanren-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :keidanren-industry-rule-catalog/entityId)
+    (:required [:keidanren-industry-rule-catalog/entityId :keidanren-industry-rule-catalog/revisionNumber :keidanren-industry-rule-catalog/revisionDate :keidanren-industry-rule-catalog/effectiveDate :keidanren-industry-rule-catalog/summaryOfChanges :keidanren-industry-rule-catalog/approvalBody])
+    (:invariant "forall m : MemberOrganization | m.isCompliant = false implies exists o : ComplianceObligation | m.obligations contains o and o.deadline < no")
+    (:meaning "Tracks whether a MemberOrganization is currently compliant with all active ComplianceObligations derived from its associated RegulatoryNorms"))
+
+  (class :keidanren-industry-rule-catalog/MemberOrganization
+    (:extends [:kotoba/Resource])
+    (:implements [:keidanren-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :keidanren-industry-rule-catalog/entityId)
+    (:required [:keidanren-industry-rule-catalog/entityId :keidanren-industry-rule-catalog/memberCode :keidanren-industry-rule-catalog/organizationName :keidanren-industry-rule-catalog/membershipType :keidanren-industry-rule-catalog/joinDate :keidanren-industry-rule-catalog/isCompliant :keidanren-industry-rule-catalog/industrySector])
+    (:invariant "forall e : AuditLedgerEntry | e.auditDate <= now() implies no-update(e.auditDate, e.result)")
+    (:meaning "Guarantees that once an AuditLedgerEntry is recorded, its result and auditDate fields cannot be modified."))
+
+  (class :keidanren-industry-rule-catalog/ComplianceObligation
+    (:extends [:kotoba/Resource])
+    (:implements [:keidanren-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :keidanren-industry-rule-catalog/entityId)
+    (:required [:keidanren-industry-rule-catalog/entityId :keidanren-industry-rule-catalog/obligationCode :keidanren-industry-rule-catalog/obligationDescription :keidanren-industry-rule-catalog/deadline :keidanren-industry-rule-catalog/isRecurring :keidanren-industry-rule-catalog/severityLevel])
+    (:invariant "forall b : GovernanceBody | b.isActive = false implies forall n : RegulatoryNorm | b.overseenNorms does not contain n")
+    (:meaning "Ensures that only an active GovernanceBody can oversee a RegulatoryNorm, and that oversight is revoked when the body becomes inactive."))
+
+  (class :keidanren-industry-rule-catalog/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:keidanren-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :keidanren-industry-rule-catalog/entityId)
+    (:required [:keidanren-industry-rule-catalog/entityId :keidanren-industry-rule-catalog/auditId :keidanren-industry-rule-catalog/auditDate :keidanren-industry-rule-catalog/result :keidanren-industry-rule-catalog/findingsCount :keidanren-industry-rule-catalog/followUpRequired])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An immutable record of a compliance audit or verification event for a member organization."))
+
+  (class :keidanren-industry-rule-catalog/GovernanceBody
+    (:extends [:kotoba/Resource])
+    (:implements [:keidanren-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :keidanren-industry-rule-catalog/entityId)
+    (:required [:keidanren-industry-rule-catalog/entityId :keidanren-industry-rule-catalog/bodyCode :keidanren-industry-rule-catalog/bodyName :keidanren-industry-rule-catalog/jurisdictionScope :keidanren-industry-rule-catalog/meetingFrequency :keidanren-industry-rule-catalog/isActive])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An internal governing body of Keidanren that oversees norm-making, revision approval, or compliance enforcement."))
+
+  (relation :keidanren-industry-rule-catalog/normHasRevision
+    (:from :keidanren-industry-rule-catalog/RegulatoryNorm)
+    (:to :keidanren-industry-rule-catalog/CharterRevision)
+    (:foreign-key :keidanren-industry-rule-catalog/entityId))
+
+  (relation :keidanren-industry-rule-catalog/normImposesObligation
+    (:from :keidanren-industry-rule-catalog/RegulatoryNorm)
+    (:to :keidanren-industry-rule-catalog/ComplianceObligation)
+    (:foreign-key :keidanren-industry-rule-catalog/entityId))
+
+  (relation :keidanren-industry-rule-catalog/memberSubjectToObligation
+    (:from :keidanren-industry-rule-catalog/MemberOrganization)
+    (:to :keidanren-industry-rule-catalog/ComplianceObligation)
+    (:foreign-key :keidanren-industry-rule-catalog/entityId))
+
+  (relation :keidanren-industry-rule-catalog/memberHasAuditEntry
+    (:from :keidanren-industry-rule-catalog/MemberOrganization)
+    (:to :keidanren-industry-rule-catalog/AuditLedgerEntry)
+    (:foreign-key :keidanren-industry-rule-catalog/entityId))
+
+  (relation :keidanren-industry-rule-catalog/governanceBodyOverseesNorm
+    (:from :keidanren-industry-rule-catalog/GovernanceBody)
+    (:to :keidanren-industry-rule-catalog/RegulatoryNorm)
+    (:foreign-key :keidanren-industry-rule-catalog/entityId))
+
+  (action :keidanren-industry-rule-catalog/register-norm-revision
+    (:target :keidanren-industry-rule-catalog/CharterRevision)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Records a new revision of an existing regulatory norm, updating the parent norm's currentRevision field."))
+
+  (action :keidanren-industry-rule-catalog/flag-compliance-breach
+    (:target :keidanren-industry-rule-catalog/MemberOrganization)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks a member organization as non-compliant and triggers a follow-up audit requirement."))
+
+  (action :keidanren-industry-rule-catalog/record-audit-result
+    (:target :keidanren-industry-rule-catalog/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Logs the outcome of a compliance audit for a member organization against a specific obligation."))
+
+  (action :keidanren-industry-rule-catalog/approve-governance-resolution
+    (:target :keidanren-industry-rule-catalog/GovernanceBody)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Records a formal resolution or decision made by a governance body regarding norm approval or enforcement."))
+
+  (action :keidanren-industry-rule-catalog/deactivate-member-membership
+    (:target :keidanren-industry-rule-catalog/MemberOrganization)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Revokes or suspends a member organization's membership status."))
+
+)
