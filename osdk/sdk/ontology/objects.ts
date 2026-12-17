@@ -1,6 +1,6 @@
-export { AuditLedgerEntry } from './objects/AuditLedgerEntry.js';
-export { CharterRevision } from './objects/CharterRevision.js';
-export { ComplianceObligation } from './objects/ComplianceObligation.js';
-export { GovernanceBody } from './objects/GovernanceBody.js';
-export { MemberOrganization } from './objects/MemberOrganization.js';
-export { RegulatoryNorm } from './objects/RegulatoryNorm.js';
+export { Assoc9411JpnKeidanrenConceptNode } from './objects/Assoc9411JpnKeidanrenConceptNode.js';
+export { Assoc9411JpnKeidanrenCrosswalkEdge } from './objects/Assoc9411JpnKeidanrenCrosswalkEdge.js';
+export { Assoc9411JpnKeidanrenReceipt } from './objects/Assoc9411JpnKeidanrenReceipt.js';
+export { Assoc9411JpnKeidanrenSchemeEntry } from './objects/Assoc9411JpnKeidanrenSchemeEntry.js';
+export { RepositoryAnchor } from './objects/RepositoryAnchor.js';
+export { BunruiTaikeiScheme } from './objects/BunruiTaikeiScheme.js';
